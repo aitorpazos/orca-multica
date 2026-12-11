@@ -7,11 +7,12 @@ Simplified Chinese for a `zh` locale, English otherwise. Not affiliated with Mul
 
 ## Install
 
-Requires Orca ≥ 1.4.259 with plugins turned on.
+A fork of [KaichenQu/orca-multica](https://github.com/KaichenQu/orca-multica) (the original plugin by
+KelsonQu), MIT licensed. Requires Orca ≥ 1.4.259 with plugins turned on.
 
 ```sh
-orca plugin install KaichenQu/orca-multica --json                              # prints the access it asks for and a fingerprint
-orca plugin install KaichenQu/orca-multica --json --approve <fingerprint>
+orca plugin install aitorpazos/orca-multica --json                              # prints the access it asks for and a fingerprint
+orca plugin install aitorpazos/orca-multica --json --approve <fingerprint>
 ```
 
 From a local clone:
