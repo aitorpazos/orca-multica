@@ -47,6 +47,8 @@ export type GroupBy = 'parent' | 'project' | 'label'
 /** Field → chosen values; empty or missing means no filter on that field. */
 export type Filters = Record<string, string[]>
 export type IssueQuery = { status: string; text: string; filters: Filters; groupBy: GroupBy }
+/** One query for every status at once; `statuses` picks the groups when given. */
+export type BoardQuery = { text: string; filters: Filters; statuses?: string[] }
 
 export type ConnState = 'off' | 'connecting' | 'ok' | 'auth' | 'error'
 export type State = {
@@ -95,6 +97,8 @@ declare module 'orca' {
     refresh: { output: State }
     'inbox.get': { output: Listing }
     'issues.query': { input: IssueQuery; output: Listing }
+    /** Every status at once, for the board. */
+    'board.query': { input: BoardQuery; output: Listing }
     'issue.get': { input: { id: string }; output: Detail }
     /** One item or many: each id gets its own outcome. `assignee` is "type:id" or "" to clear. */
     'issues.update': { input: { ids: string[]; status?: string; assignee?: string }; output: Outcome[] }

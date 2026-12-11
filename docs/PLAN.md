@@ -228,6 +228,11 @@ change. Both adapters go through `mapper.ts` so nothing downstream cares.
 
 ## 8. Milestones
 
+### Delivered
+
+- **0.2.3** — review hardening: the panel shows a quiet notice if the worker will not answer (instead of a bare skeleton), and sub-issue progress guards a zero total.
+- **M1, as 0.3.0 — the read-only board** (landed in the existing plugin; no new scaffold was needed): a third tab that shows every status at once, one group per status in the catalog's order with a count by each title, sharing the search and assignee/label filters with the issues tab. Rows reuse the inbox tree (children nest under parents); pressing a row opens the same detail. The worker's `board.query` fetches all statuses in parallel (newest 100 per group) and tolerates one failing group by naming it above the others.
+
 - **M0 — Scaffold (½ day):** worker-panel template, manifest above, settings/secrets form,
   not-connected empty state, `validate` green.
 - **M1 — Read-only board (the visible win):** REST client, poll → status bar + panel, Issues/

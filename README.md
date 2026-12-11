@@ -46,6 +46,9 @@ addresses excepted).
 
 - Opening an unread inbox row marks that issue's notifications read in Multica; **Mark unread** on its
   detail undoes it.
+- The **Board** tab shows every status at once, grouped in the workspace's order like Orca's Tasks
+  view: a count by each title, the shared search and assignee/label filters, and the same rows as
+  the inbox.
 - Comments are ordinary comments, as if typed in Multica, so they may start the assignee agent's run.
   A batch comment asks first and says so.
 - A status or assignee change applies as soon as it is selected, with `suppress_run`. Writes are never

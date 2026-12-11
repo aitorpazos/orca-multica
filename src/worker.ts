@@ -4,7 +4,7 @@ import { execFile } from 'node:child_process'
 import type { OrcaWorkerApi } from 'orca/worker'
 import { api, digest, excerpt, head, HttpError, isId, openLive, parseInbox, parseIssue, rows, safeServer, timing, type InboxEvent, type Issue, type Live, type Session, type SocketCtor } from './multica'
 import { builtIns, setLocale, t } from './i18n'
-import { type Detail, type IssueQuery, type Listing, type Option, type Outcome, type State } from './protocol'
+import { type BoardQuery, type Detail, type IssueQuery, type Listing, type Option, type Outcome, type Section, type State } from './protocol'
 import { buildTree, inboxItems, issueItems } from './tree'
 
 const CLOUD_APP = 'https://multica.ai'
@@ -436,6 +436,38 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     const [data, progress] = await Promise.all([api<{ total?: number }>(s, 'GET', '/api/issues', { query }), childProgress(s)])
     const list = rows(data, 'issues').map(parseIssue)
     return { sections: buildTree(issueItems(list, q.groupBy, project), progress), total: data.total ?? list.length, error: null }
+  })
+  /** The board: the newest issues of every status at once, one group per status in the catalog's order. */
+  orca.panels.handle('board.query', async (q: BoardQuery) => {
+    const s = need()
+    const wanted = q.statuses?.length ? new Set(q.statuses) : null
+    const keys = wanted ? [...wanted] : state.statuses.filter((st) => !st.archived || state.counts[st.key]).map((st) => st.key)
+    const query = (status: string) => {
+      const one: Record<string, string | number | undefined> = { status, q: q.text.trim(), limit: 100, sort: 'updated_at', direction: 'desc' }
+      for (const [field, values] of Object.entries(q.filters)) if (values.length && FILTER_QUERY[field]) Object.assign(one, FILTER_QUERY[field](values))
+      return one
+    }
+    let failure: unknown = null
+    const pages = await Promise.all(keys.map((status) => api<Record<string, unknown>>(s, 'GET', '/api/issues', { query: query(status) }).catch((e) => ((failure ??= e), null))))
+    if (failure && pages.every((p) => !p)) throw failure
+    const progress = await childProgress(s)
+    const sections: Section[] = []
+    let total = 0
+    keys.forEach((key, i) => {
+      const page = pages[i]
+      if (!page) return
+      const list = rows(page, 'issues').map(parseIssue)
+      if (!list.length) return
+      total += page.total ?? list.length
+      sections.push({
+        title: state.statuses.find((st) => st.key === key)?.name || key,
+        // The count the board shows by each title; a group never shows more than 100 issues.
+        unreadCount: page.total ?? list.length,
+        latest: 0,
+        nodes: buildTree(issueItems(list, 'parent', project), progress).flatMap((sec) => sec.nodes)
+      })
+    })
+    return { sections, total, error: failure ? (failure as Error).message : null }
   })
   orca.panels.handle('issue.get', async ({ id }) => {
     const s = need()

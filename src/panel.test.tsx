@@ -1,5 +1,5 @@
 import { afterEach, assert, describe, mockHost, mount, test, type TestPanel } from 'orca/testing'
-import { DETAIL, INBOX, LISTING, OFF, STATE } from './fixtures'
+import { BOARD, DETAIL, INBOX, LISTING, OFF, STATE } from './fixtures'
 import * as panel from './panel'
 import type { IssueQuery, Outcome, State } from './protocol'
 
@@ -212,6 +212,22 @@ describe('panel', () => {
     await new Promise((r) => setTimeout(r, 20))
     assert.deepEqual(queries().at(-1), { status: 'qa_check', text: '', filters: { assignee: ['agent:a1'] }, groupBy: 'label' })
     assert.ok(view.find({ text: '经办人（1）' }))
+  })
+
+  test('board: every status as a group with its count, filters shared with the issues tab', async () => {
+    view = await mount(panel, { locale: 'zh-CN', host: host({ 'board.query': log('board.query', () => BOARD) }), persisted: { plugin: { tab: 'board' } } })
+    assert.ok(tree().includes('"Todo 1"') && tree().includes('"In Review 2"'), 'groups in catalog order, each with its count')
+    assert.ok(view.find(row('对账接口')), 'rows like the inbox; a child nests under its parent')
+    await view.press(row('对账接口'))
+    assert.deepEqual(sent.find((c) => c.name === 'issue.get')!.input, { id: 'b2' })
+    await view.press({ text: '‹' })
+    await view.toggle({ text: '经办人' })
+    await view.toggle({ label: 'Builder' })
+    await view.settled()
+    assert.deepEqual(sent.filter((c) => c.name === 'board.query').at(-1)!.input, { text: '', filters: { assignee: ['agent:a1'] } })
+    await view.type({ label: '搜索' }, '分页')
+    await new Promise((r) => setTimeout(r, 20))
+    assert.deepEqual(sent.filter((c) => c.name === 'board.query').at(-1)!.input, { text: '分页', filters: { assignee: ['agent:a1'] } }, 'the shared search drives the board too')
   })
 
   test('batch: pick rows, confirm, per-issue outcome; a new query drops the selection', async () => {

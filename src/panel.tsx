@@ -50,6 +50,7 @@ const FILTERS = ['assignee', 'label'] as const
 export const state = atom<State | null>(null)
 export const inbox = atom<Listing | null>(null)
 export const listing = atom<Listing | null>(null)
+export const board = atom<Listing | null>(null)
 export const tab = atom('tab', 'inbox', { persist: 'plugin' })
 export const status = atom('status', 'in_review', { persist: 'plugin' })
 export const closed = atom<string[]>('closed', [], { persist: 'plugin' })
@@ -91,9 +92,12 @@ let searchTimer: ReturnType<typeof setTimeout> | undefined
 async function loadTab(): Promise<void> {
   if (read(tab) === 'inbox' || read(state)?.conn !== 'ok') return
   try {
-    set(listing, await plugin.request('issues.query', { status: read(status), text: read(text), filters: read(filters), groupBy: read(groupBy) }))
+    if (read(tab) === 'board') set(board, await plugin.request('board.query', { text: read(text), filters: read(filters) }))
+    else set(listing, await plugin.request('issues.query', { status: read(status), text: read(text), filters: read(filters), groupBy: read(groupBy) }))
   } catch (e) {
-    set(listing, { sections: [], total: 0, error: errorText(e) })
+    const failed = { sections: [], total: 0, error: errorText(e) }
+    if (read(tab) === 'board') set(board, failed)
+    else set(listing, failed)
   }
 }
 /** A new query shows other issues, so a batch selection made on the old one is dropped. */
@@ -324,9 +328,51 @@ function InboxTab() {
   )
 }
 
+/** The assignee and label filters, shared by the issues tab and the board. */
+function FilterRow() {
+  const f = read(filters)
+  const s = read(state)
+  return (
+    <Row gap="sm" wrap>
+      {FILTERS.map((field) => {
+        const name = t[field]
+        const chosen = f[field] ?? []
+        return (
+          <Collapsible key={field} title={chosen.length ? t.chosen(name, chosen.length) : name}>
+            <Box maxHeight={200} scroll="y">
+              {(s?.options[field] ?? []).map((o) => (
+                <Checkbox
+                  key={o.value}
+                  label={o.label}
+                  checked={chosen.includes(o.value)}
+                  onChange={(on) => requery(() => update(filters, (all) => ({ ...all, [field]: on ? [...chosen, o.value] : chosen.filter((v) => v !== o.value) })))}
+                />
+              ))}
+            </Box>
+          </Collapsible>
+        )
+      })}
+    </Row>
+  )
+}
+
+/** Every status at once, grouped like Orca's Tasks view. */
+function BoardTab() {
+  return (
+    <Stack gap="sm">
+      <Row gap="xs" align="center">
+        <Box grow>
+          <Input label={t.search} labelHidden type="search" placeholder={t.searchHint} defaultValue={read(text)} onChange={(v) => requery(() => set(text, v), 300)} />
+        </Box>
+      </Row>
+      <FilterRow />
+      <Tree data={read(board)} empty={t.noIssues} />
+    </Stack>
+  )
+}
+
 function IssuesTab({ s }: { s: State }) {
   const data = read(listing)
-  const f = read(filters)
   const count = (nodes: TreeNode[]): number => nodes.reduce((n, x) => n + 1 + count(x.children), 0)
   const shown = data?.sections.reduce((n, sec) => n + count(sec.nodes), 0) ?? 0
   const statuses = s.statuses.filter((st) => !st.archived || s.counts[st.key])
@@ -358,26 +404,7 @@ function IssuesTab({ s }: { s: State }) {
           {t.batch}
         </Button>
       </Row>
-      <Row gap="sm" wrap>
-        {FILTERS.map((field) => {
-          const name = t[field]
-          const chosen = f[field] ?? []
-          return (
-            <Collapsible key={field} title={chosen.length ? t.chosen(name, chosen.length) : name}>
-              <Box maxHeight={200} scroll="y">
-                {(s.options[field] ?? []).map((o) => (
-                  <Checkbox
-                    key={o.value}
-                    label={o.label}
-                    checked={chosen.includes(o.value)}
-                    onChange={(on) => requery(() => update(filters, (all) => ({ ...all, [field]: on ? [...chosen, o.value] : chosen.filter((v) => v !== o.value) })))}
-                  />
-                ))}
-              </Box>
-            </Collapsible>
-          )
-        })}
-      </Row>
+      <FilterRow />
       {read(selecting) ? <BatchBar s={s} /> : null}
       {data && data.total > shown ? <Text muted size="xs">{`${shown} / ${data.total}`}</Text> : null}
       <Tree data={data} empty={t.noIssues} />
@@ -722,6 +749,7 @@ export default function Panel() {
             value={read(tab)}
             onChange={(v) => {
               set(listing, null)
+              set(board, null)
               set(selecting, false)
               requery(() => set(tab, v))
             }}
@@ -731,6 +759,9 @@ export default function Panel() {
             </Tab>
             <Tab value="issues" label={t.issuesTab}>
               <IssuesTab s={s} />
+            </Tab>
+            <Tab value="board" label={t.boardTab}>
+              <BoardTab />
             </Tab>
           </Tabs>
         </Stack>

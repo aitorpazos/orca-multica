@@ -166,6 +166,31 @@ describe('worker', () => {
     assert.equal((await state()).counts.qa_check, 2)
   })
 
+  test('board: every status at once, grouped in the catalog order, children nested, empty groups dropped', async () => {
+    const a = issue(1, { status: 'todo' })
+    const [b, c] = [issue(2, { status: 'in_review' }), issue(3, { status: 'in_review', parent_issue_id: uid(2) })]
+    await start({ issues: [a, b, c] })
+    const board = (await worker!.request('board.query', { text: '', filters: {} })) as Listing
+    assert.deepEqual(board.sections.map((s) => [s.title, s.unreadCount]), [['Todo', 1], ['In Review', 2]])
+    assert.deepEqual(board.sections[1].nodes[0].children.map((n) => n.key), [uid(3)])
+    assert.equal(board.total, 3)
+    const searched = (await worker!.request('board.query', { text: 'issue 2', filters: {} })) as Listing
+    assert.deepEqual(searched.sections.map((s) => s.title), ['In Review'])
+    const filtered = (await worker!.request('board.query', { text: '', filters: { assignee: ['none'] } })) as Listing
+    assert.deepEqual(filtered.sections, [], 'nobody is unassigned here')
+    fake!.raw = (s, res) => {
+      if (s.path !== '/api/issues' || s.query.get('limit') !== '100' || s.query.get('status') !== 'in_review') return false
+      res.writeHead(500, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ error: 'injected' }))
+      return true
+    }
+    const broken = (await worker!.request('board.query', { text: '', filters: {} })) as Listing
+    assert.deepEqual([broken.error, broken.sections.map((s) => s.title)], ['500 injected', ['Todo']], 'a broken status is named while the rest still show')
+    fake!.raw = null
+    fake!.fail = (s) => (s.path === '/api/issues' && s.query.get('limit') === '100' ? 500 : undefined)
+    await assert.rejects(worker!.request('board.query', { text: '', filters: {} }), /500 injected/, 'every status broken is an error')
+  })
+
   test("the panel's language words the status bar and section titles, and is kept for the next start", async () => {
     const a = issue(1, { project_id: null })
     await start({ issues: [a], inbox: [note(a, 1)] })

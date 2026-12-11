@@ -145,6 +145,29 @@ export const DETAIL: Detail = {
 /** The older result shape: state and a bold paragraph, and a comment with bullets. */
 export const DETAIL_OLD: Detail = { ...DETAIL, conclusion: head(DESCRIPTION_OLD), news: { actor: 'Alice', at: ago(90), ...digest(COMMENT_OLD) } }
 
+/** The board: one group per status, in the catalog's order. */
+export const BOARD: Listing = {
+  sections: [
+    {
+      title: 'Todo',
+      unreadCount: 1,
+      latest: 0,
+      nodes: buildTree([item('b1', '【结算服务】移除旧的对账接口前的数据迁移和回退方案', { status: 'todo', groups: [''] })]).flatMap((s) => s.nodes)
+    },
+    {
+      title: 'In Review',
+      unreadCount: 2,
+      latest: 0,
+      nodes: buildTree([
+        item('b2', '对账接口：分页参数与旧接口对齐', { status: 'in_review', groups: [''], at: ago(10) }),
+        item('b3', '深色主题下表格分隔线对比度不足，需要换成主题自带的颜色', { status: 'in_review', parentId: 'b2', groups: [''] })
+      ]).flatMap((s) => s.nodes)
+    }
+  ],
+  total: 3,
+  error: null
+}
+
 // English sample data for the catalog pictures (`listing*` scenarios): invented, like the rest.
 const DESCRIPTION_EN = `==Delivered==
 1. Failed payment callbacks now retry with exponential backoff and go to a person after five tries.

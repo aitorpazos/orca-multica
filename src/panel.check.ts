@@ -1,6 +1,6 @@
 // Scenarios `orca plugin check` renders; the requests stand in for the worker.
 import { defineCheck } from 'orca/testing'
-import { DETAIL, DETAIL_EN, DETAIL_OLD, INBOX, INBOX_EN, LISTING, OFF, STATE } from './fixtures'
+import { BOARD, DETAIL, DETAIL_EN, DETAIL_OLD, INBOX, INBOX_EN, LISTING, OFF, STATE } from './fixtures'
 
 const EMPTY = { sections: [], total: 0, error: null }
 
@@ -16,6 +16,7 @@ export default defineCheck({
   inbox: { requests: worker() },
   inboxCollapsed: { requests: worker(), persisted: { plugin: { closed: ['epic'] } } },
   issues: { requests: worker(), persisted: { plugin: { tab: 'issues' } } },
+  board: { requests: { ...worker(), 'board.query': BOARD }, persisted: { plugin: { tab: 'board' } } },
   byLabel: { requests: worker(), persisted: { plugin: { tab: 'issues', groupBy: 'label' } } },
   authError: { requests: worker({ ...STATE, conn: 'auth', message: '401 invalid token' }) },
   detail: { requests: worker(), persisted: { plugin: { openId: 'hook' } } },

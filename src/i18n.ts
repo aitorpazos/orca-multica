@@ -94,7 +94,8 @@ const en = {
   cannotConnect: 'Cannot connect',
   views: 'View',
   inboxTab: (n: number) => `Inbox ${n}`,
-  issuesTab: 'Issues'
+  issuesTab: 'Issues',
+  boardTab: 'Board'
 }
 
 const zh: typeof en = {
@@ -187,7 +188,8 @@ const zh: typeof en = {
   cannotConnect: '无法连接',
   views: '视图',
   inboxTab: (n) => `收件箱 ${n}`,
-  issuesTab: '问题'
+  issuesTab: '问题',
+  boardTab: '看板'
 }
 
 /** The current table; a live binding, so importers see a switch. */
