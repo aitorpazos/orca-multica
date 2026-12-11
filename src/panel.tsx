@@ -161,8 +161,8 @@ export function setup(ctx: PanelContext): void {
     void loadTab()
     // The issue open before a reload comes back once the worker is connected.
     if (s.conn === 'ok') void reloadDetail()
-  })
-  void plugin.request('inbox.get').then((l) => set(inbox, l))
+  }, (e) => set(notice, { tone: 'danger', text: errorText(e) }))
+  void plugin.request('inbox.get').then((l) => set(inbox, l), () => {}) // the worker posts the inbox when it syncs
 }
 
 /** Not started is hollow, so the shape tells it apart where tones are close. */
@@ -284,7 +284,7 @@ function Done({ of: [done, total] }: { of: [number, number] }) {
   return (
     <Box direction="row" gap="xs" align="center" shrink={false}>
       <Box width={32}>
-        <Progress label={t.childProgress} labelHidden value={Math.round((done / total) * 100)} />
+        <Progress label={t.childProgress} labelHidden value={total ? Math.round((done / total) * 100) : 0} />
       </Box>
       <Text muted size="xs">{`${done}/${total}`}</Text>
     </Box>

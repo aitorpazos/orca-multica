@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "multica-inbox",
   "name": "Multica Inbox",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Your Multica inbox as a tree, plus status tabs, search, filters, issue detail, comments and batch changes. The UI is in English and Simplified Chinese, following Orca's language. Not affiliated with Multica.",
   "author": {
     "name": "KelsonQu"
