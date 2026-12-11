@@ -50,6 +50,10 @@ addresses excepted).
 - The **Board** tab shows every status at once, grouped in the workspace's order like Orca's Tasks
   view: a count by each title, the shared search and assignee/label filters, and the same rows as
   the inbox.
+- Ready for Orca's plugin **task sources** (stablyai/orca#26282): once an Orca release ships them,
+  Multica gets its own tab on the Tasks page — search, status/assignee/label filters, issue detail,
+  and a start recipe that prefills Create workspace. Until then this stays dormant and the panel's
+  Board tab is the same view.
 - Comments are ordinary comments, as if typed in Multica, so they may start the assignee agent's run.
   A batch comment asks first and says so.
 - A status or assignee change applies as soon as it is selected, with `suppress_run`. Writes are never

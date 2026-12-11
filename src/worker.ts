@@ -5,6 +5,7 @@ import type { OrcaWorkerApi } from 'orca/worker'
 import { api, digest, excerpt, head, HttpError, isId, openLive, parseInbox, parseIssue, rows, safeServer, timing, type InboxEvent, type Issue, type Live, type Session, type SocketCtor } from './multica'
 import { builtIns, setLocale, t } from './i18n'
 import { type BoardQuery, type Detail, type IssueQuery, type Listing, type Option, type Outcome, type Section, type State } from './protocol'
+import { registerTaskSource } from './source'
 import { buildTree, inboxItems, issueItems } from './tree'
 
 const CLOUD_APP = 'https://multica.ai'
@@ -574,6 +575,9 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     schedule()
     return t.commandResult(state.conn === 'ok' ? state.unread : null, state.message)
   })
+  // A quiet no-op on Orca builds without plugin task sources (stablyai/orca#26282);
+  // when a release ships them, the manifest adds the contribution (docs/PLAN.md).
+  registerTaskSource(orca, { need, state, appUrl: () => appUrl, slug: () => slug, nameOf })
   // Only the changed key counts: the connect handler's own writes arrive here one at a time, and
   // reading every setting mid-way would revert the other one and restart over its connect.
   orca.settings.onDidChange(async ({ key }) => {
